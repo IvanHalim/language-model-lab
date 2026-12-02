@@ -1,0 +1,5 @@
+{
+  "model": {"kind": "mlp", "context_length": 16, "embedding_dim": 32, "hidden_dim": 128},
+  "training": {"steps": 400, "batch_size": 64, "learning_rate": 0.003, "eval_every": 100, "seed": 42},
+  "tokenizer": "char", "split_seed": 42
+}

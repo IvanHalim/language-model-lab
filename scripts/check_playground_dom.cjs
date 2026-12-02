@@ -1,0 +1,28 @@
+const {JSDOM, VirtualConsole} = require('jsdom');
+const fs = require('fs');
+const base=process.env.LMLAB_URL || 'http://127.0.0.1:8765';
+const errors=[];
+const vc=new VirtualConsole(); vc.on('jsdomError',e=>errors.push(e.message));
+const waitFor=async(fn)=>{for(let n=0;n<150;n++){if(fn())return;await new Promise(r=>setTimeout(r,50));}throw Error('Timed out waiting for UI state')};
+(async()=>{
+const dom=await JSDOM.fromURL(base,{runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:vc,beforeParse(win){win.fetch=(url,opts)=>fetch(new URL(url,base),opts);}});
+const d=dom.window.document, get=id=>d.getElementById(id);
+await waitFor(()=>d.querySelectorAll('#predictions tr').length===12);
+if(d.querySelectorAll('#chips .chip').length!==16)throw Error('Wrong token display');
+get('generate').click();await waitFor(()=>get('generationNote').textContent.includes('new tokens'));
+if(!d.querySelector('#output .completion').textContent)throw Error('Missing generated completion');
+get('head').value='1';get('head').dispatchEvent(new dom.window.Event('change'));
+if(!get('attentionSummary').textContent.includes('head 2'))throw Error('Head selector failed');
+get('prompt').value='<script>alert(1)</script>';
+get('inspect').click();await waitFor(()=>!get('inspect').disabled);
+if(d.querySelectorAll('#chips script').length)throw Error('Unsafe text rendering');
+get('tokens').value='401';get('generate').click();await waitFor(()=>get('error').style.display==='block');
+if(!get('error').textContent.includes('400'))throw Error('Missing validation error');
+get('tokens').value='80';get('prompt').value='The library was ';
+get('generate').click();await waitFor(()=>!get('generate').disabled);
+if(get('error').style.display!=='none')throw Error('Error did not clear');
+if(errors.length)throw Error(errors.join('\n'));
+const result={engine:'jsdom with real loopback HTTP API',checks:{initial_metadata:true,token_display:true,probability_table:true,generation:true,attention_head_selection:true,html_as_text:true,invalid_length_feedback:true,error_recovery:true},console_errors:errors,visual_layout_tested:false};
+fs.mkdirSync('runs',{recursive:true}); fs.writeFileSync('runs/ui-validation.json',JSON.stringify(result,null,2));
+console.log(JSON.stringify(result,null,2));dom.window.close();
+})().catch(e=>{console.error(e);process.exit(1)});

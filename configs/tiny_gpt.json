@@ -1,0 +1,5 @@
+{
+  "model": {"kind": "gpt", "context_length": 32, "embedding_dim": 48, "num_heads": 4, "num_layers": 2},
+  "training": {"steps": 600, "batch_size": 64, "learning_rate": 0.003, "eval_every": 100, "seed": 42, "threads": 1},
+  "tokenizer": "char", "split_seed": 42
+}

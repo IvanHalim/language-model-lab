@@ -1,0 +1,333 @@
+{
+  "history": [
+    {
+      "step": 0,
+      "train_nll": null,
+      "validation_nll": 3.9735619133955042
+    },
+    {
+      "step": 100,
+      "train_nll": 2.5660327112674715,
+      "validation_nll": 2.192889190991356
+    },
+    {
+      "step": 200,
+      "train_nll": 1.8957420670986176,
+      "validation_nll": 1.6810000682371007
+    },
+    {
+      "step": 300,
+      "train_nll": 1.4005046713352203,
+      "validation_nll": 1.268230994193689
+    },
+    {
+      "step": 400,
+      "train_nll": 1.050777478814125,
+      "validation_nll": 0.9900902712914987
+    },
+    {
+      "step": 500,
+      "train_nll": 0.8094607248902321,
+      "validation_nll": 0.8104912006725484
+    },
+    {
+      "step": 600,
+      "train_nll": 0.6779989501833916,
+      "validation_nll": 0.6838851807835595
+    },
+    {
+      "step": 700,
+      "train_nll": 0.5623889787495137,
+      "validation_nll": 0.6016893501041202
+    },
+    {
+      "step": 800,
+      "train_nll": 0.4960313995182514,
+      "validation_nll": 0.5555640936275337
+    },
+    {
+      "step": 900,
+      "train_nll": 0.46994402661919593,
+      "validation_nll": 0.4941203415992979
+    },
+    {
+      "step": 1000,
+      "train_nll": 0.3935586081445217,
+      "validation_nll": 0.44959386043799593
+    },
+    {
+      "step": 1100,
+      "train_nll": 0.37406153604388237,
+      "validation_nll": 0.4370016215488731
+    },
+    {
+      "step": 1200,
+      "train_nll": 0.35969126112759114,
+      "validation_nll": 0.41898238321176845
+    },
+    {
+      "step": 1300,
+      "train_nll": 0.3500624728947878,
+      "validation_nll": 0.38044160914675823
+    },
+    {
+      "step": 1400,
+      "train_nll": 0.33065169900655744,
+      "validation_nll": 0.38955520818156686
+    },
+    {
+      "step": 1500,
+      "train_nll": 0.3086542633920908,
+      "validation_nll": 0.3959117480432038
+    },
+    {
+      "step": 1600,
+      "train_nll": 0.3070453580468893,
+      "validation_nll": 0.3667707476127736
+    },
+    {
+      "step": 1700,
+      "train_nll": 0.29436999425292015,
+      "validation_nll": 0.3353577883843745
+    },
+    {
+      "step": 1800,
+      "train_nll": 0.2638332163915038,
+      "validation_nll": 0.34328946294280865
+    },
+    {
+      "step": 1900,
+      "train_nll": 0.26418409802019593,
+      "validation_nll": 0.3492102514881366
+    },
+    {
+      "step": 2000,
+      "train_nll": 0.25063056834042075,
+      "validation_nll": 0.3184838921843026
+    }
+  ],
+  "elapsed_seconds": 60.85294382600023,
+  "training_config": {
+    "steps": 2000,
+    "batch_size": 64,
+    "learning_rate": 0.003,
+    "weight_decay": 0.01,
+    "grad_clip": 1.0,
+    "eval_every": 100,
+    "seed": 42,
+    "device": "cpu",
+    "threads": 1
+  },
+  "model_config": {
+    "kind": "gpt",
+    "vocab_size": 44,
+    "context_length": 32,
+    "embedding_dim": 48,
+    "hidden_dim": 128,
+    "num_heads": 4,
+    "num_layers": 2,
+    "dropout": 0.0
+  },
+  "tokenizer": {
+    "kind": "char",
+    "characters": [
+      " ",
+      ",",
+      ".",
+      "?",
+      "A",
+      "B",
+      "F",
+      "I",
+      "L",
+      "M",
+      "N",
+      "O",
+      "R",
+      "S",
+      "T",
+      "W",
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h",
+      "i",
+      "k",
+      "l",
+      "m",
+      "n",
+      "o",
+      "p",
+      "q",
+      "r",
+      "s",
+      "t",
+      "u",
+      "v",
+      "w",
+      "x",
+      "y"
+    ]
+  },
+  "split_seed": 42,
+  "corpus_sha256": "b855088d66534062da60129deb8dc849e2ff47cd0e0d1a21e3b551002704336b",
+  "parameters": 62400,
+  "checkpoint_evaluated": "last",
+  "environment": {
+    "python": "3.12.16",
+    "torch": "2.15.0+cpu",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "device": "cpu"
+  },
+  "validation": {
+    "nll": 0.3184838921843026,
+    "perplexity": 1.375041472090849,
+    "total_nll": 1896.8900618497064,
+    "token_count": 5956,
+    "byte_count": 5920,
+    "unknown_count": 0,
+    "bits_per_byte": 0.4622692373888734
+  },
+  "test": {
+    "nll": 0.2564876797623553,
+    "perplexity": 1.2923828432378384,
+    "total_nll": 1544.825295208666,
+    "token_count": 6023,
+    "byte_count": 5987,
+    "unknown_count": 0,
+    "bits_per_byte": 0.3722585255449092
+  },
+  "sample": {
+    "prompt": "The ",
+    "completion": "report from the harker described a quiet day. Rafi left caock. Taony. Nora repaired the clock beside the door. When Mira",
+    "text": "The report from the harker described a quiet day. Rafi left caock. Taony. Nora repaired the clock beside the door. When Mira",
+    "token_ids": [
+      36,
+      24,
+      34,
+      33,
+      36,
+      38,
+      4,
+      25,
+      36,
+      33,
+      31,
+      4,
+      38,
+      27,
+      24,
+      4,
+      27,
+      20,
+      36,
+      29,
+      24,
+      36,
+      4,
+      23,
+      24,
+      37,
+      22,
+      36,
+      28,
+      21,
+      24,
+      23,
+      4,
+      20,
+      4,
+      35,
+      39,
+      28,
+      24,
+      38,
+      4,
+      23,
+      20,
+      43,
+      6,
+      4,
+      16,
+      20,
+      25,
+      28,
+      4,
+      30,
+      24,
+      25,
+      38,
+      4,
+      22,
+      20,
+      33,
+      22,
+      29,
+      6,
+      4,
+      18,
+      20,
+      33,
+      32,
+      43,
+      6,
+      4,
+      14,
+      33,
+      36,
+      20,
+      4,
+      36,
+      24,
+      34,
+      20,
+      28,
+      36,
+      24,
+      23,
+      4,
+      38,
+      27,
+      24,
+      4,
+      22,
+      30,
+      33,
+      22,
+      29,
+      4,
+      21,
+      24,
+      37,
+      28,
+      23,
+      24,
+      4,
+      38,
+      27,
+      24,
+      4,
+      23,
+      33,
+      33,
+      36,
+      6,
+      4,
+      19,
+      27,
+      24,
+      32,
+      4,
+      13,
+      28,
+      36,
+      20
+    ],
+    "stopped_on_eos": false,
+    "unknown_prompt_tokens": 0
+  }
+}

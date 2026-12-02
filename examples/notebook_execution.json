@@ -1,0 +1,30 @@
+[
+  {
+    "notebook": "01_Text_and_Tokenization.ipynb",
+    "engine": "ipython",
+    "code_cells": 9,
+    "status": "passed",
+    "seconds": 2.89
+  },
+  {
+    "notebook": "02_Counts_to_Neural_Prediction.ipynb",
+    "engine": "ipython",
+    "code_cells": 9,
+    "status": "passed",
+    "seconds": 3.46
+  },
+  {
+    "notebook": "03_Build_a_Mini_GPT.ipynb",
+    "engine": "ipython",
+    "code_cells": 10,
+    "status": "passed",
+    "seconds": 6.51
+  },
+  {
+    "notebook": "04_Controlled_Experiments.ipynb",
+    "engine": "ipython",
+    "code_cells": 7,
+    "status": "passed",
+    "seconds": 4.53
+  }
+]

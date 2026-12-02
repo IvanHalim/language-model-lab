@@ -1,0 +1,15 @@
+{
+  "engine": "jsdom with real loopback HTTP API",
+  "checks": {
+    "initial_metadata": true,
+    "token_display": true,
+    "probability_table": true,
+    "generation": true,
+    "attention_head_selection": true,
+    "html_as_text": true,
+    "invalid_length_feedback": true,
+    "error_recovery": true
+  },
+  "console_errors": [],
+  "visual_layout_tested": false
+}
