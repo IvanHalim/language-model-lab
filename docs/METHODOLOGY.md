@@ -1,104 +1,57 @@
-# Experimental methodology
+# Prediction, supervision and measurement
 
-## Prediction task
+## The unit of evaluation
 
-For every document, create `[BOS] + encode(text) + [EOS]`. Every text token and EOS
-is a target exactly once at evaluation. Its input is at most C immediately
-preceding tokens from the same document, left-padded with PAD. No cross-document
-contexts are permitted. BOS and PAD are never targets. Unknown characters are
-UNK targets only for the character tokenizer.
+Encode each document separately as `[BOS, t1, …, tN, EOS]`. There are N+1 targets. For target j, give the model the immediately preceding min(j,C) tokens from that document. Left-pad short windows, give BOS zero byte length, and score only the last logit. Consecutive windows overlap as inputs. Their scored targets are distinct. A minibatch boundary never resets an evaluation history. The MLP and all GPT training modes share this protocol. No decoding filters affect the likelihood.
 
-Training samples target positions uniformly with replacement. Both neural models
-optimize one final-position target per context window. This makes the example
-construction identical for MLP and GPT but is less efficient than usual all-position
-GPT training. The model exposes `sequence_logits` for teaching and future extensions.
-The GPT's causal mask prevents any position from attending to a later position.
-Padding keys are masked; padding queries are ignored by the loss.
+Every valid GPT token receives a learned position starting at zero in its **current** window. Left padding does not increment position. After cropping a long prompt, counting restarts at zero. All experiments and generation use that rule. The explicit position override in the diagnostic changes only the vector selected from the absolute position table.
 
-## Models
+## Three ways to spend an update
 
-- **N-gram:** orders 1–3, add-alpha smoothing over the complete vocabulary,
-  backoff to the longest observed context suffix, default alpha=0.1. Counts are
-  fitted on training documents with document-local BOS/EOS.
-- **MLP:** token embeddings, fixed-position concatenation, linear hidden layer,
-  tanh, optional dropout, vocabulary projection. Padding embeddings remain zero.
-- **GPT:** learned token and position embeddings, pre-norm causal multi-head
-  self-attention, residual connections, a 4×-width GELU feedforward branch,
-  final layer normalization, and an untied vocabulary projection.
+| Training configuration | Unit drawn uniformly with replacement | Loss positions |
+|---|---|---|
+| `mode=final` | A document-local target from the entire training partition | Last logit of its maximal window |
+| `mode=final, vary_context=true` | Same target distribution, independently draw a cap K uniformly from 1 through C | Last logit with min(K, available history) tokens |
+| `mode=sequence` | A row from the configured sequence layout | Every nonpadding label in the row |
 
-Position indices count only non-padding input tokens and reset after truncating
-long histories. The model has no KV cache. Autoregressive generation recomputes
-the current cropped context, keeping the implementation inspectable.
+For C=3, the document `abcd` has fixed blocks with input/target pairs `[BOS,a,b] / [a,b,c]` and `[c,d,PAD] / [d,EOS,IGNORE]`. The next document begins a fresh row. A block in the middle starts with its preceding real token. It receives no invented BOS. Each attention head scales its dot products by the square root of its head dimension and masks future keys and PAD keys. PAD-query logits can be computed but have zero loss gradient. The global vocabulary softmax includes reserved symbols. BOS and PAD never serve as labels.
 
-## Splits and leakage
+* **Fixed layout.** Divide each document's target positions into blocks of at most C. Sampling a block uniformly gives each target equal inclusion probability per draw. Short tails contribute fewer labels. A particular target always occupies the same within-block position in this layout.
+* **All offsets.** For N targets numbered 0 through N−1, enumerate virtual starts s from 1−C through N−1. A row contains targets in the intersection of [s,s+C) and [0,N). Clip inputs at the document boundary and pad the tail. For a given target j, precisely the C starts j−C+1 through j include it. Uniform row sampling therefore gives equal inclusion probability to interior and edge targets. BOS and EOS keep their document meanings. This changes which history lengths a given target can see over successive visits. It uses O(number of tokens + documents × C) row indices and constructs the selected token windows on demand.
 
-Shuffle whole documents once using `random.Random(split_seed)` and take 80/10/10
-percent for train/validation/test. Fit character/BPE vocabulary only on training.
-Reject exact duplicates before splitting. The manifest records indices, per-document
-SHA-256 hashes, split seed, and a hash of the ordered document corpus.
+The optimizer minimizes the **sum of cross-entropies divided by the number of scored labels in that update**. Logging accumulates that sum and count over an interval. When batches have different numbers of labels, averaging their means would change the reported NLL. Targets within a block are correlated. Equal marginal inclusion probability does not make an optimizer step equivalent to independent target draws. At an exact target limit the last update scores only the required row-major prefix of valid labels.
 
-Synthetic templates are intentionally shared across splits. This is not a
-source-held-out or template-held-out evaluation. User-provided data needs its
-own near-duplicate and source grouping policy. CLI checkpoint evaluation refuses
-a corpus with a different fingerprint.
+For the separate block-alignment diagnostic, score disjoint target blocks once each, using either C or C/2 targets in the first block. Every later block holds up to C targets. The report gives target counts and context-length histograms. Both partitions restart history more often than maximal-window evaluation. Their losses have different conditioning information.
 
-## Metrics
+## The positional intervention
 
-- **NLL:** total negative log probability divided by the number of targets, in nats.
-- **Perplexity:** exp(NLL). Compare only with identical tokenization/protocol.
-- **Bits per byte:** total NLL / (ln(2) × number of raw UTF-8 text bytes).
-  Includes EOS cost in the numerator; no BOS/EOS bytes in the denominator.
-  Undefined (`null`) for zero-byte corpora or unknown character targets.
+Score the same targets three times with a trained GPT in inference mode.
 
-Bits/byte is a tokenizer-conditioned coding-rate proxy. It is not actual compressed
-file size and does not sum probabilities over alternative segmentations of the
-same string. It helps compare fixed deterministic encodings, but does not eliminate
-compute or context-coverage confounders. Character and byte encodings coincide on
-this ASCII corpus except for vocabulary size.
+1. Use the original C-token input.
+2. Keep only the last K tokens. Use ordinary window-local position IDs.
+3. Use the identical K-token suffix but retain the position IDs it had in the original window. Only the supplied embedding indices change between steps 2 and 3. Causality, padding, tokens, targets and learned parameters stay fixed.
 
-Evaluation leaves the full softmax intact, including mass on reserved symbols.
-Loss is summed per target, then normalized across the full dataset; short final
-batches are not overweighted. No temperature or truncation is applied during
-metric evaluation. Training-curve points average stochastic training batch loss
-since the preceding checkpoint, while validation points evaluate the full split.
+Full versus retained measures removal of the earlier information, including how it affected intermediate representations of retained tokens. Retained versus reset measures a position intervention conditional on the suffix. These differences can interact. A lower suffix loss can occur under distribution shift. Separate true document prefixes (history ≤K), intermediate histories (K<history<C) and full windows (history ≥C). Only the last two groups lose input tokens. Exact equality up to floating-point precision in the first group is a control.
 
-## Experiment protocol
+## Splits, tokenizers and metrics
 
-The suite trains five configurations with 250 updates and batch size 64 for seeds
-7 and 19, with one common corpus split seed (42):
+Fit the character alphabet and BPE merges on training texts only. The synthetic document split retains the original shuffled indices and ordered-text fingerprint. With a group field, sort unique group labels, shuffle them with the split seed, and allocate whole groups using floor cutoffs at 80% and 90%, reserving at least one for each holdout. Counts by document can depart from those percentages. The manifest records indices, text hashes, group assignments and the ordered group-label digest. Version 2 inference exports include a digest of the whole manifest. The original demo supplies its original ordered corpus fingerprint and split seed.
 
-| Condition | Tokenizer | Context | Width | Layers/heads | Hidden width (MLP) |
-|---|---|---:|---:|---|---:|
-| MLP | Character | 16 | 32 | N/A | 96 |
-| GPT | Character | 16 | 32 | 1/4 | N/A |
-| GPT | Character | 32 | 32 | 1/4 | N/A |
-| GPT | Byte | 32 | 32 | 1/4 | N/A |
-| GPT | BPE, 32 merges | 32 | 32 | 1/4 | N/A |
+NLL is total negative log probability in nats divided by the number of scored targets. Perplexity is its exponential. Compare perplexity within an identical tokenizer, target set and conditioning protocol. The fully normalized softmax charges models for probability assigned to unused symbols.
 
-Optimizer: AdamW, learning rate 0.003, weight decay 0.01, gradient clipping norm 1.
-Dropout is zero. Evaluate every 50 steps. The suite reports validation metrics
-from the final checkpoint, not the best checkpoint, and does not evaluate test.
-Two seeds give a mean and sample standard deviation, not strong inferential evidence.
+Bits per UTF-8 byte equals total NLL divided by raw text bytes times ln(2) in the denominator. EOS contributes to the numerator. BOS, EOS and padding occupy zero text bytes. The measure describes the cost of the deterministic encoding under the model. It excludes the cost of the model and tokenizer and does not marginalize over alternative segmentations or measure compressed file size. A character UNK discards original information, so bits/byte is null whenever any target is unknown. Unknown-character rate uses raw Unicode code points as denominator, excluding EOS. UTF-8 round trips test a tokenizer property. Any claim about multilingual prediction would require training and evaluating on appropriate held-out languages.
 
-The budget controls updates and batch size, not FLOPs, parameter count, training
-bytes, or an exhaustive hyperparameter search. The MLP and GPT are not matched in
-parameter count. Larger contexts cost more attention work; BPE changes raw context
-coverage and vocabulary. Count baselines are fitted once and are deterministic.
-Sampling comparisons use a single fixed character GPT checkpoint and seed.
+## Accounts of work
 
-## Checkpoints and reproducibility
+* `work.predicted_targets` counts real label occurrences including EOS. `target_bytes` sums their original UTF-8 span lengths, counting repeats. `unique_targets` and `unique_target_bytes` count distinct corpus locations reached at least once. A repeated letter at two offsets represents two corpus locations.
+* Histograms index token ID and effective history length for **scored** logits. Entry zero of the length histogram is zero. For GPT, length L places the predicting token at local index L−1. `validation_mean_context_bytes` averages the actual visible text bytes at every evaluation target.
+* Equal updates fix opportunities for AdamW parameter changes. Equal targets fix the number of labels and can give a sequence method many fewer updates. The timed arms stop after the first completed update crossing the requested active-training wall time. One update of overshoot is possible. Active time includes sampling, optimization and accounting. It excludes validation, exports and startup. The study also records each complete training/report run's wall time, whole-suite wall time and the process high-water RSS where available. None of these budgets fixes FLOPs or raw-text coverage.
+* The current studies pair seeds within each condition. They record all runs, training curves, samples and sample standard deviations. Standard deviations describe variation in training on one split. They do not measure uncertainty over authors or corpora. Character validation NLL selects the synthetic condition. Chapter selection compares the prespecified lossless byte/BPE candidates by validation bits/byte. For each seed the candidate checkpoint is its minimum measured validation loss after training begins, with the earlier step retained on a tie. Test is opened after all candidates and seeds are scored. The longer profile can run validation-only.
 
-Run initialization and batch sampling are seeded. CPU execution with one thread
-is the reference. Bitwise reproducibility across PyTorch versions, hardware, or
-CUDA backends is not guaranteed. The release includes exact environment versions
-and a recorded same-environment rerun check.
+## Training continuation
 
-`last/` is updated at each evaluation boundary. `best/` means the lowest observed
-validation loss among training checkpoints (the untrained initial model is not a
-candidate). Both are inference checkpoints: JSON configuration/tokenizer/metadata
-plus a weights-only PyTorch state dictionary. No optimizer or RNG state is saved
-for resume. Do not call a restarted run a continuation of an interrupted training run.
+A new run claims an empty directory. A single writer holds an OS-released lock. The authoritative `training.pt` contains the version, model and tokenizer, split manifest, configuration and software identity, AdamW moments, model weights, CPU/private sampler/Python/NumPy RNG states, CUDA states when applicable, best checkpoint, partial loss interval, visited corpus positions and histogram counts. AdamW has a constant learning rate and the scheduler slot is empty. The trainer saves before the first update, at evaluation boundaries, and at an explicit pause. After an unexpected interruption it replays from the last committed boundary.
 
-The demo checkpoint is trained for 2,000 steps with `configs/tiny_gpt.json` plus a
-steps override. Its score is separate from the fixed-budget suite. The test split
-is evaluated at the end of that demonstration run; no test-based selection is used.
+A temporary file in the same directory is flushed, fsynced and atomically replaced. Lightweight inference exports preserve separately inspectable JSON and weights. The loader verifies the digest of the exact weight bytes it loads. A torn export fails verification. Resume uses the single training snapshot and can reconstruct exports after a final snapshot commit. A version 1 inference checkpoint remains readable.
+
+Use the same software, data, split, tokenizer, model, optimizer settings and thread count for continuation. The resume command reads them from the snapshot and can check a supplied configuration. A moved corpus is accepted after manifest verification. Completed runs require a new directory for a new training trajectory. Fixed-update and fixed-target CPU runs support exact replay on the tested setup. Wall-time stopping depends on machine load. CPU hardware, library versions and GPU kernels can change numerical results.

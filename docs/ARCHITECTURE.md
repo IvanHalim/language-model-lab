@@ -1,31 +1,16 @@
-# Architecture and extension points
+# Reading the implementation
 
-The project keeps reusable numerical code separate from interfaces.
+| Question | Start here | Inspect |
+|---|---|---|
+| How does text become IDs? | `tokenizers.py` | Unicode code points, bytes, deterministic BPE pair counts and reversible pieces |
+| What is a training example? | `data.py` | Raw spans, group-aware splits, maximal windows and shifted block labels |
+| Where does probability come from? | `ngram.py`, `models.py` | Smoothed suffix backoff, embedding MLP, explicit Q/K/V projection, mask, scaled scores, pre-norm residual updates |
+| Which logits see loss? | `training.py` | Final or many-target cross-entropy, sampled locations, token-weighted intervals and validation |
+| What is saved at an update? | `checkpoint.py`, `runner.py` | Atomic snapshot, RNG restoration, state validation, best/last inference exports |
+| What changes at inference? | `sampling.py`, `diagnostics.py` | Cropped contexts, logits, filtering, paired position IDs and block alignment |
+| Where are the comparisons? | `experiments.py`, `scripts/run_study.py`, `scripts/study_demo_training.py` | Historical reference, budgeted studies and checkpoint-scale ablations |
+| How does the playground work? | `cli.py`, `server.py`, `assets/playground.html` | Local seedable inference, visible context and last-layer attention weights |
 
-| Module | Responsibility |
-|---|---|
-| `tokenizers.py` | Deterministic character, UTF-8 byte, and educational BPE encoding; JSON serialization |
-| `data.py` | Corpus loading, fingerprints, document splits, bounded next-token windows |
-| `ngram.py` | Smoothed count model and shared metric conversion |
-| `models.py` | MLP, explicit causal attention, Transformer blocks, and MiniGPT |
-| `training.py` | Seeds, stochastic target sampling, AdamW training, full evaluation |
-| `sampling.py` | Temperature, top-k, top-p, greedy decoding, seeded generation |
-| `checkpoint.py` | JSON plus weights-only state-dictionary save/load |
-| `runner.py` | One complete train/validate/save/report workflow |
-| `experiments.py` | Controlled conditions, multiple seeds, reports, sampling comparison |
-| `cli.py` | Command parsing and file-based workflows |
-| `server.py` | Loopback-only standard-library HTTP server for the local playground |
-| `assets/playground.html` | Self-contained responsive interface; no CDN assets |
+All module paths in the table are relative to `src/language_model_lab/` except `scripts/`. Notebooks use these implementations and reconstruct selected computations explicitly. The Transformer uses PyTorch tensor products, masking, softmax, LayerNorm, GELU and autodiff. Each attention and feedforward residual branch is visible in the block's forward method.
 
-Notebooks import the same implementations used by the CLI. Small manual derivations
-are asserted equal to package computations instead of silently maintaining separate
-model implementations. Each notebook starts with a fresh dataset split and seed.
-
-The server loads one checkpoint at startup and performs inference serially on CPU.
-It binds to `127.0.0.1`, limits request sizes and generation length, and renders user
-text with DOM text nodes. It is a local teaching tool, not a multi-user production
-service. Open the exact `127.0.0.1` URL printed by the CLI.
-
-The tests cover hand-derived probability calculations, information-flow constraints,
-corpus boundaries, exact tokenizer round trips, reproducibility, checkpoint logits,
-CLI evaluation, and real HTTP requests. See `VALIDATION.md` for executed evidence.
+Generation calls the ordinary full-context forward pass for every new token. This keeps cropped-window and position semantics inspectable. The server serves packaged HTML and handles loopback requests serially on CPU. It exposes raw model probabilities separately from the filtered sampling distribution. Attention cells are weights on value vectors in a particular head. Other heads and the residual stream contribute to the output.

@@ -1,187 +1,108 @@
 # Language Model Lab
 
-An inspectable journey from n-grams to a small GPT, with step-by-step notebooks,
-a local interactive playground, and reproducible CPU experiments.
+Build a language model one prediction at a time. Start with text and byte-pair merges, count n-grams, train an embedding MLP, then reconstruct and train a small decoder-only Transformer. Four executable notebooks connect the equations to the same PyTorch code used by the CLI and playground.
 
-**v1 is a language-model learning project.** Models learn next-token prediction
-from a small synthetic corpus. They are not instruction-tuned assistants and do
-not have ChatGPT-like knowledge or conversation ability.
+The experiments here ask how targets, context, tokenization and training data change a model's behavior. The companion **llm-tuning** project studies methods for searching hyperparameters. [llm-tuning](https://github.com/IvanHalim/llm-tuning)
 
-## Start here
+## Start with a trained model
 
-Python **3.10+** is required; Python 3.12 on Linux CPU is the tested reference.
-From the extracted `language-model-lab` directory:
+Use Python 3.10 or newer. The measured setup uses Python 3.12, one CPU training thread and no external service. From the extracted project directory, create and activate an environment. On Windows PowerShell the activation command is `.venv\Scripts\Activate.ps1`.
 
 ```bash
 python -m venv .venv
-```
-
-Activate on Windows PowerShell:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-Or on macOS/Linux:
-
-```bash
 source .venv/bin/activate
-```
-
-Install and launch the included trained demo:
-
-```bash
 python -m pip install -e ".[learn,dev]"
-python -m language_model_lab serve examples/demo_checkpoint
+lmlab serve examples/demo_checkpoint
 ```
 
-Open **http://127.0.0.1:8765**. The playground runs locally and works without an
-internet connection after dependencies are installed. It has token inspection,
-raw and sampled next-token probabilities, text generation, and attention maps.
-No API key is needed. A tiny trained checkpoint is included so training is optional.
+Open **http://127.0.0.1:8765**. Inspect the next-token distribution, change temperature, generate a continuation, or look at one attention head. The interface identifies cropped prompt tokens, BOS and the active positions. Raw model probabilities and sampling probabilities have separate columns. All data, model weights and page assets needed for the demos are local. On Linux or Windows, an optional CPU wheel can be installed first with `python -m pip install torch --index-url https://download.pytorch.org/whl/cpu`.
 
-If you want a CPU-only PyTorch installation on Linux/Windows, run this **before**
-the editable install (macOS users should use the normal install above):
+Two additional inference exports are ready to explore. Use `lmlab serve examples/sequence_checkpoint` for the 2,000-update all-offset GPT or `lmlab serve examples/alice_checkpoint` for a model trained on Carroll prose.
 
-```bash
-python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-```
-
-## Learning path
+## Work through the notebooks
 
 ```bash
 jupyter lab notebooks
 ```
 
-| Notebook | What you build and investigate |
+| Notebook | Calculation or experiment |
 |---|---|
-| `01_Text_and_Tokenization.ipynb` | Document splits, character/UTF-8 byte/BPE tokens, unknowns and compression |
-| `02_Counts_to_Neural_Prediction.ipynb` | Smoothed n-grams, embeddings, a neural predictor, loss and generalization |
-| `03_Build_a_Mini_GPT.ipynb` | Scaled attention, causal masks, positional embeddings, residual blocks, training and checkpoints |
-| `04_Controlled_Experiments.ipynb` | Context and tokenizer comparisons, seed variation, sampling, honest interpretation |
+| 01 · Text and tokenization | Trace four BPE merges, inspect unknown characters, count the UTF-8 bytes visible in 16 tokens of Carroll prose |
+| 02 · Counts to neural prediction | Derive smoothed probabilities and cross-entropy, reconstruct an MLP, watch four training documents overfit and select a validation checkpoint |
+| 03 · Build a mini GPT | Reconstruct Q/K/V, attention, normalization and residual branches, test causal invariance, shift sequence targets and mask padding |
+| 04 · Controlled experiments | Reproduce the positional diagnostic, compare training budgets and seed variation, inspect generated failures and chapter-held-out results |
 
-Every notebook is standalone and runs from top to bottom. Notebooks explain
-small mathematical implementations and check them against the reusable package.
-The ZIP includes executed outputs; re-running creates temporary notebook run
-folders automatically, without overwriting prior work.
+Each notebook runs independently from a clean kernel. The ZIP includes executed outputs. Scratch runs use new directories below `notebook_runs/`.
 
-## Train, evaluate, generate
+## Train and continue on CPU
 
 ```bash
-python -m language_model_lab baseline --order 3
-python -m language_model_lab train --config configs/tiny_mlp.json --output runs/mlp
-python -m language_model_lab train --config configs/tiny_gpt.json --output runs/gpt
-python -m language_model_lab evaluate runs/gpt/last
-python -m language_model_lab generate runs/gpt/last --prompt "The library" --temperature 0.8 --top-p 0.9
-python -m language_model_lab serve runs/gpt/last
+lmlab baseline --order 3
+lmlab train --config configs/tiny_mlp.json --output runs/mlp
+lmlab train --config configs/sequence_fast.json --output runs/sequence --stop-after 47
+lmlab resume runs/sequence --config configs/sequence_fast.json
+lmlab evaluate runs/sequence/best
+lmlab generate runs/sequence/best --prompt "The library" --temperature 0.8 --top-p 0.9
 ```
 
-Choose a **new output directory** for each run. Training saves `last/` and `best/`
-at evaluation boundaries, a split manifest, and `metrics.json`. Reported final
-validation/test metrics and samples use **last**; `best` means lowest validation
-loss among evaluated training checkpoints. Checkpoints support inference, not
-optimizer-state resume in v1. Training uses one target per context window for
-both neural architectures; see [the methodology](docs/METHODOLOGY.md).
-
-CLI overrides are explicit, for example:
+The pause falls inside a logging interval. Continuation restores AdamW, dropout and sampler RNG, target counts, the partial loss interval and the best validation weights. A new training run needs a new or empty directory. `training.pt` holds resumable state. `last/` and `best/` are inference exports. Each metrics file identifies the checkpoint used for its final scores and sample. The original configs report the final update. The new teaching configs select the best evaluated validation step.
 
 ```bash
-python -m language_model_lab train --config configs/tiny_gpt.json --steps 100 --context-length 16 --output runs/short
-python -m language_model_lab train --config configs/tiny_bpe_gpt.json --output runs/bpe
+lmlab train --config configs/sequence_fast.json --mode final --output runs/final
+lmlab train --config configs/sequence_fast.json --mode final --vary-context --output runs/varied
+lmlab train --config configs/sequence_fast.json --sequence-layout all_offsets --output runs/offsets
+lmlab train --config configs/alice_sequence.json --output runs/alice
 ```
 
-The default device is CPU. `--device cuda` is optional; CUDA is not required and
-was not used for the supplied verification. Training time depends on hardware.
-See [VALIDATION.md](VALIDATION.md) for the actual tested environment and results.
-The included demo used 2,000 training steps; the default training config uses 600.
+A fixed sequence block supervises every valid next token within one document. All-offset sampling varies where those blocks begin. The final-target reference scores one label per sampled window. These modes share the same maximal-history evaluation. Compare the recorded predicted targets, visible raw bytes, updates and elapsed time alongside the loss. [Training and evaluation protocol](docs/METHODOLOGY.md)
 
-## Controlled experiments
+## Evaluate the right population
+
+The original Field Notes split mixes familiar templates across document-disjoint partitions. A separate generator option labels templates for a structure-held-out experiment. The English natural-text case study contains 167 paragraphs of *Alice's Adventures in Wonderland* grouped by chapter. Its source, rights notice, hashes and offline preparation procedure are included. [Data card](docs/DATA_CARD.md)
 
 ```bash
-python -m language_model_lab experiments --output runs/comparison --steps 250 --seeds 7 19
+lmlab evaluate examples/demo_checkpoint
+lmlab positions examples/demo_checkpoint --keep 16 --split test
+lmlab baseline --corpus @alice
+lmlab evaluate examples/alice_checkpoint --corpus @alice
+lmlab evaluate-external examples/demo_checkpoint --corpus @alice
+python scripts/prepare_alice.py --output runs/rebuilt-alice.jsonl
 ```
 
-This runs three character n-gram baselines and five neural configurations across
-two seeds, varying architecture, context length, and tokenizer. It also compares
-sampling settings on one fixed checkpoint. The bundled results are under
-`examples/reference/`. Per-token perplexity **must not** be used to rank different
-tokenizers; compare bits per raw UTF-8 byte and inspect vocabulary, compute, and
-unknown-character rates. These are teaching experiments, not general NLP rankings.
+`evaluate` checks the training corpus and reproduces its original split. `evaluate-external` uses the frozen tokenizer on **all** supplied documents and identifies the new corpus in its output. The character demo maps 3.51% of the Carroll code points to UNK, so its external bits/byte is undefined. Byte and BPE encodings preserve input bytes. Compare per-token perplexity only with identical tokenization and conditioning.
 
-## Use your own corpus
+For custom training data, supply UTF-8 JSONL with at least ten unique nonempty texts. Include a source field for related documents and use `--group-by source`. `evaluate-external` also accepts a single document.
 
-Supply a UTF-8 JSONL file with at least 10 unique, nonempty documents, one per line:
-
-```json
-{"text": "Your first complete document."}
-{"text": "A different document with its own boundaries."}
-```
+## Reproduce the experiments
 
 ```bash
-python -m language_model_lab train --corpus my_documents.jsonl --tokenizer bpe --output runs/custom
-python -m language_model_lab evaluate runs/custom/last --corpus my_documents.jsonl
+python scripts/run_study.py --config configs/study_fast.json --output runs/fast-study
+python scripts/run_study.py --config configs/study_long.json --validation-only --output runs/long-study
+python scripts/study_demo_training.py --output runs/demo-layouts
+python scripts/reproduce_reference.py --output runs/legacy
 ```
 
-The two lines above illustrate the format, not a sufficient training corpus.
-Splitting is 80/10/10 by whole document. Exact duplicates are rejected. Near
-duplicates and related sources require your own grouping/deduplication before
-import; there is no automatic source-aware split. The tokenizer sees training text
-only. Character models map unseen characters to UNK; byte/BPE models accept any
-UTF-8 input. Generated bytes may still form invalid UTF-8, rendered as `�`.
+| Profile | Work and resources |
+|---|---|
+| `sequence_fast.json` | One 120-update, width-32 GPT on one CPU thread. A few seconds after installation on the reference host |
+| `study_fast.json` | 42 runs, three seeds, 240 updates in the equal-update arm. About five minutes and 0.5 GB peak process RSS on the measured host |
+| `study_long.json` | 70 runs, five seeds, 1,000 updates in the equal-update arm, plus target- and runtime-limited arms. Measured 13.7 minutes and 0.52 GB peak process RSS. Allow half an hour on a laptop CPU |
+| Demo training study | Four matched 62,400-parameter GPTs, 2,000 updates each, one seed. Allow 5–15 minutes on a laptop CPU |
 
-## Verify
+Allow about 2 GB free disk for a CPU Python environment and 100 MB for either study's intermediate run directories. Times depend on the CPU, PyTorch build and competing work. All suites retain every seed, validation curve and sample. The final-test policy is explicit in the study script. The historical two-seed comparison also remains available through `lmlab experiments`.
+
+On the supplied checkpoint, shortening the context from 32 to 16 increased test NLL from **0.2565 to 4.5591**. Keeping the same 16 tokens at their original learned positions gave **0.5028**. All three conditions agreed on genuine short prefixes. The report examines how the training objective, available history and block alignment affect this result. [Findings, limitations and measured costs](IMPROVEMENT_REPORT.md)
+
+## Validate and package
 
 ```bash
 python -m pytest
 python -m ruff check .
 python scripts/execute_notebooks.py --output runs/executed-notebooks
 python -m build
+python scripts/package_project.py --output dist/language-model-lab-0.2.0.zip
 ```
 
-On a restricted host where Jupyter kernel sockets cannot start, use the explicit
-socket-free runner instead:
+The notebook runner also supports `--engine ipython` for environments without kernel sockets. The project archive builder verifies its release manifest and includes the notebooks, source, data, rights notices, tests, configurations, measured results and lightweight trained weights. The historical Linux environment is in `requirements-reference.txt`. The current validation record includes installation from a wheel, CLI, HTTP, browser and archive checks. [Improvement report](IMPROVEMENT_REPORT.md)
 
-```bash
-python scripts/execute_notebooks.py --engine ipython --output runs/executed-notebooks
-```
-
-This executes all cells with IPython in a fresh process per notebook and saves
-text and plot outputs. It does not verify the Jupyter server/kernel transport.
-That is the mode used for this release's executed notebooks.
-
-Reproduce the bundled suite and demo, including an exact same-environment check:
-
-```bash
-python scripts/reproduce_reference.py --output runs/reproduction --check-bundled
-```
-
-`requirements-reference.txt` captures the exact verified Linux/Python 3.12 environment;
-`pyproject.toml` declares the portable supported version ranges. Other versions or
-hardware may produce slightly different numerical results.
-
-[VALIDATION.md](VALIDATION.md) records actual checks. The GitHub Actions workflow
-runs tests, lint, notebooks, and packaging if you later upload this project.
-
-## Map of the project
-
-- `src/language_model_lab/`: tokenizers, datasets, models, training, evaluation,
-  sampling, checkpoints, experiments, CLI, and local server.
-- `notebooks/`: four independent, explanatory walkthroughs.
-- `configs/`: small CPU-friendly model configurations.
-- `tests/`: mathematical, data-boundary, training, serialization, CLI, and API checks.
-- `examples/`: an included demo checkpoint and actual reference experiments.
-- `scripts/`: recreate the corpus, execute notebooks, reproduce reference artifacts.
-- `docs/`: methodology, data card, architecture, extensions, and references.
-
-## Limits and next steps
-
-The bundled 360-document corpus is original synthetic template text. Shared
-patterns across splits make it useful for fast learning demonstrations, but
-unrepresentative of real language. Low held-out loss here does not establish
-reasoning, factual accuracy, or broad generalization. No retrieval, classification,
-stance detection, instruction tuning, or preference optimization is included in v1.
-Attention maps show attention weights, not reliable causal explanations.
-
-See [the data card](docs/DATA_CARD.md), [methodology](docs/METHODOLOGY.md), and
-[extension guide](docs/EXTENSIONS.md) before scaling up. Code and original teaching
-data are MIT licensed. References are acknowledged in [REFERENCES.md](docs/REFERENCES.md).
+Project code, notebooks and original synthetic data use the MIT license. The Carroll edition has a separate rights notice. [Project license](LICENSE) · [Edition license](src/language_model_lab/assets/ALICE_LICENSE.md)

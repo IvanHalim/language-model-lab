@@ -3,17 +3,30 @@
 import argparse
 import json
 from pathlib import Path
+import torch
 from language_model_lab.experiments import run_suite
 from language_model_lab.runner import run_experiment, write_json
 
 
-def comparable(value):
-    """Exclude timing/environment metadata when checking numerical reproducibility."""
-    if isinstance(value, dict):
-        return {k: comparable(v) for k, v in value.items() if k not in {"elapsed_seconds", "environment"}}
-    if isinstance(value, list):
-        return [comparable(v) for v in value]
-    return value
+def matches_reference(actual, reference):
+    """Compare every historical value other than elapsed time and environment.
+
+    New reports add measurement fields. List lengths, order, all recorded scalar
+    values and the presence of every historical key are still checked exactly.
+    """
+    if isinstance(reference, dict):
+        return isinstance(actual, dict) and all(
+            key in actual and matches_reference(actual[key], value)
+            for key, value in reference.items()
+            if key not in {"elapsed_seconds", "update_seconds", "environment"}
+        )
+    if isinstance(reference, list):
+        return (
+            isinstance(actual, list)
+            and len(actual) == len(reference)
+            and all(matches_reference(a, b) for a, b in zip(actual, reference))
+        )
+    return actual == reference
 
 
 def main():
@@ -33,14 +46,19 @@ def main():
     report = {"comparison_reproduced": True}
     if args.check_bundled:
         expected = json.loads((root / "examples/reference/comparison.json").read_text(encoding="utf-8"))
-        report["comparison_exact_match"] = comparable(comparison) == comparable(expected)
+        report["comparison_exact_match"] = matches_reference(comparison, expected)
     if not args.comparison_only:
         settings = json.loads((root / "configs/tiny_gpt.json").read_text(encoding="utf-8"))
         settings["training"]["steps"] = 2000
         demo = run_experiment(args.output / "demo", settings["model"], settings["training"])
         if args.check_bundled:
             expected = json.loads((root / "examples/demo_metrics.json").read_text(encoding="utf-8"))
-            report["demo_exact_match"] = comparable(demo) == comparable(expected)
+            report["demo_exact_match"] = matches_reference(demo, expected)
+            actual_weights = torch.load(args.output / "demo/last/weights.pt", weights_only=True)
+            reference_weights = torch.load(root / "examples/demo_checkpoint/weights.pt", weights_only=True)
+            report["demo_weights_exact_match"] = actual_weights.keys() == reference_weights.keys() and all(
+                torch.equal(value, reference_weights[key]) for key, value in actual_weights.items()
+            )
     write_json(args.output / "reproduction.json", report)
     print(json.dumps(report, indent=2))
     if any(v is False for v in report.values()):

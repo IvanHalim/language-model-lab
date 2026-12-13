@@ -120,13 +120,20 @@ class MiniGPT(nn.Module):
         self.norm = nn.LayerNorm(config.embedding_dim)
         self.head = nn.Linear(config.embedding_dim, config.vocab_size, bias=False)
 
-    def sequence_logits(self, ids, return_attention=False):
+    def sequence_logits(self, ids, return_attention=False, *, position_ids=None):
+        """Ordinary positions restart at zero after cropping. Overrides are for paired diagnostics."""
         if ids.ndim != 2 or not 1 <= ids.shape[1] <= self.config.context_length:
             raise ValueError("GPT expects [batch, length] with 1 <= length <= context_length.")
         valid = ids != PAD
         if not valid.any(dim=1).all():
             raise ValueError("Each context needs at least one non-padding token (use BOS).")
         positions = (valid.long().cumsum(dim=1) - 1).clamp(min=0)
+        if position_ids is not None:
+            if position_ids.shape != ids.shape or position_ids.dtype != torch.long:
+                raise ValueError("position_ids must be a long tensor matching ids.")
+            if (position_ids < 0).any() or (position_ids >= self.config.context_length).any():
+                raise ValueError("position_ids outside learned embedding table.")
+            positions = position_ids
         x = self.dropout(self.token_embedding(ids) + self.position_embedding(positions))
         attention = []
         for block in self.blocks:

@@ -1,3 +1,7 @@
+# Archived baseline validation
+
+The following report accompanies the original Linux artifacts. The current validation commands, environment, outcomes and known differences are in [IMPROVEMENT_REPORT.md](IMPROVEMENT_REPORT.md).
+
 # Validation report — v0.1.0
 
 Verified 2 December 2026. This report records executed checks, not intended outcomes.

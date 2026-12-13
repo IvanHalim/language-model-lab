@@ -57,7 +57,11 @@ def execute_jupyter(notebook):
     manager = KernelManager(kernel_name="python3")
     manager.kernel_spec.argv = [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"]
     client = NotebookClient(notebook, timeout=600, km=manager, allow_errors=False)
-    return client.execute()
+    try:
+        return client.execute()
+    finally:
+        if manager.has_kernel:
+            manager.shutdown_kernel(now=True)
 
 
 def main():
@@ -72,6 +76,11 @@ def main():
     if args.worker:
         os.chdir(root)
         notebook = nbformat.read(args.worker, as_version=4)
+        for cell in notebook.cells:
+            if cell.cell_type == "code":
+                cell.outputs = []
+                cell.execution_count = None
+                cell.metadata.pop("execution", None)
         started = time.perf_counter()
         if args.engine == "ipython":
             execute_ipython(notebook)

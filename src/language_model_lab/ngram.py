@@ -41,8 +41,10 @@ class NGramLM:
 
     def evaluate(self, texts, tokenizer):
         total, count = 0.0, 0
-        unknowns = 0
+        unknowns = byte_count = character_count = 0
         for text in texts:
+            byte_count += len(text.encode("utf-8"))
+            character_count += len(text)
             encoded = tokenizer.encode(text)
             unknowns += encoded.count(tokenizer.unk_id)
             seq = [BOS] + encoded + [EOS]
@@ -51,10 +53,10 @@ class NGramLM:
                 count += 1
         if not count:
             raise ValueError("Evaluation documents cannot be empty.")
-        return metric_summary(total, count, sum(len(t.encode()) for t in texts), unknowns)
+        return metric_summary(total, count, byte_count, unknowns, character_count)
 
 
-def metric_summary(total_nll, token_count, byte_count, unknown_count=0):
+def metric_summary(total_nll, token_count, byte_count, unknown_count=0, character_count=None):
     mean = total_nll / token_count
     return {
         "nll": mean,
@@ -63,5 +65,7 @@ def metric_summary(total_nll, token_count, byte_count, unknown_count=0):
         "token_count": token_count,
         "byte_count": byte_count,
         "unknown_count": unknown_count,
+        "character_count": character_count,
+        "unknown_character_rate": unknown_count / character_count if character_count else None,
         "bits_per_byte": total_nll / (math.log(2) * byte_count) if byte_count and not unknown_count else None,
     }

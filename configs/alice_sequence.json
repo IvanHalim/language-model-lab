@@ -1,0 +1,5 @@
+{
+  "model": {"kind": "gpt", "context_length": 32, "embedding_dim": 32, "num_heads": 4, "num_layers": 1},
+  "training": {"mode": "sequence", "steps": 240, "batch_size": 16, "eval_every": 40, "seed": 7, "threads": 1},
+  "tokenizer": "byte", "corpus": "@alice", "group_by": "chapter", "reporting_checkpoint": "best"
+}
