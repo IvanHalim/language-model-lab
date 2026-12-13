@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "asset_sha256": {
+    "ALICE_LICENSE.md": "d43a48ec63e94be9703699b5725bf301d8890c72f3b2038142a55b834837fb19",
+    "alice.jsonl": "e34dc5ae24e34339fe822cc16db36484f8fee9619c37810c00aa873236c0fb37",
+    "alice_provenance.json": "cc3e3be9b354f0a677ccbe1d74058d29cfe3783f0da20086150a11004ca99f47",
+    "field_notes.jsonl": "fb20bb6c201a6edb8288c0326ac1664693fc0e45e0123961517fa0d3bebacf61",
+    "playground.html": "5f69bdc750ab7220ce37207165f8ed2373730cdc9183ad70796eb22b02d3eac5"
+  },
+  "field_trigram_test_nll": 1.134149243437633,
+  "demo_test_nll": 0.2564876708157817,
+  "carroll_bpe_test_bits_per_byte": 3.093509977630396,
+  "external_unknowns": 1210,
+  "demo_positions": {
+    "targets": 6023,
+    "full": 0.2564876708157817,
+    "suffix_reset": 4.559135230744808,
+    "suffix_retained": 0.5028286486556823
+  },
+  "sequence_completion": "The library was sunny and nearly em",
+  "http_prediction_rows": 12
+}

@@ -1,24 +1,9 @@
-# After v1
+# Further experiments
 
-Keep extensions small enough that you can explain and test their effects.
+1. **Sample new sources.** Repeat the chapter-held-out study on several independently licensed authors or publications. Freeze preprocessing and the tokenizer before testing on a new source. Estimate uncertainty over source groups as well as training seeds.
+2. **Control the distribution of history lengths.** The fixed, varied-final and all-offset samplers have different length histograms. Reweight or stratify targets to match an intended inference histogram and measure the change on paired evaluation targets. Include sampling overhead and effective targets per update.
+3. **Separate tokenizer vocabulary from raw context.** Compare the measured 32-token windows with experiments that approximately match raw visible bytes and parameter counts. Preserve complete UTF-8 characters when defining any text-level cap.
+4. **Measure causal influence.** Change a known input token while holding position IDs and the rest of the window fixed. Compare changes in next-token log probabilities across heads, layers and prompts. Treat attention weights as one intermediate quantity.
+5. **Study longer-context compute.** Profile the reference forward and generation paths before adding caching. Learned positions reset when a sliding window moves. An optimized implementation needs logit-equivalence checks through that boundary.
 
-1. **Real corpus study.** Add a licensed text corpus, a source-aware split, and a
-   data card. Keep the n-gram baseline; compare learning curves and failure cases.
-2. **Efficient sequence training.** Supervise many positions per sequence rather
-   than one final target. Add padding/causal-loss tests and match target budgets
-   when comparing against v1. This is a change in training protocol.
-3. **Tokenizer investigation.** Add a larger BPE vocabulary or a production
-   tokenizer as an optional dependency. Compare bits/byte, context coverage,
-   parameters, memory, and runtime rather than perplexity alone.
-4. **Small pretrained-model instruction tuning.** Use a separately licensed model
-   and documented instruction data. Treat this as a new stage with its own compute
-   and evaluation requirements. Do not expect the synthetic v1 model to become a
-   useful assistant by adding a chat window.
-5. **Applied NLP branch.** Explore text classification, semantic retrieval, or
-   stance detection using task-specific held-out data. Keep these experiments
-   separate from the generative-model benchmarks and from Influence Observatory's
-   application logic.
-
-Not included in v1: pretrained downloads, fine-tuning adapters, RLHF/DPO, retrieval
-augmentation, factual benchmarks, multi-GPU training, a KV cache, optimizer resume,
-or production deployment. There are no placeholder implementations for those features.
+The lab's experiments concern how model and data choices affect prediction. For random search, Bayesian optimization, early-stopping search and comparisons of search algorithms, see [llm-tuning](https://github.com/IvanHalim/llm-tuning).

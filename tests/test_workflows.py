@@ -70,3 +70,60 @@ def test_api_end_to_end(tiny_run):
         server.shutdown()
         thread.join()
         server.server_close()
+
+
+def test_cli_all_offsets_pause_resume_and_external_evaluation(tmp_path):
+    source, new = tmp_path / "train.jsonl", tmp_path / "novel.jsonl"
+    source.write_text(
+        "".join(json.dumps({"text": f"ab cd {i}", "source": f"s{i // 2}"}) + "\n" for i in range(12))
+    )
+    new.write_text('{"text":"🙂"}\n', encoding="utf-8")
+    out = tmp_path / "cli"
+
+    def cli(*args, check=True):
+        return subprocess.run(
+            [sys.executable, "-m", "language_model_lab", *map(str, args)],
+            capture_output=True,
+            text=True,
+            check=check,
+        )
+
+    cli(
+        "train",
+        "--output",
+        out,
+        "--corpus",
+        source,
+        "--group-by",
+        "source",
+        "--mode",
+        "sequence",
+        "--sequence-layout",
+        "all_offsets",
+        "--batch-size",
+        2,
+        "--context-length",
+        4,
+        "--steps",
+        12,
+        "--max-targets",
+        21,
+        "--stop-after",
+        1,
+    )
+    assert (out / "training.pt").is_file() and not (out / "metrics.json").exists()
+    cli("resume", out)
+    metrics = json.loads((out / "metrics.json").read_text())
+    assert metrics["work"]["predicted_targets"] == 21
+    assert metrics["training_config"]["sequence_layout"] == "all_offsets"
+    actual = json.loads(cli("evaluate", out / "last", "--corpus", source).stdout)
+    assert actual["total_nll"] == metrics["test"]["total_nll"]
+    external = json.loads(cli("evaluate-external", out / "last", "--corpus", new).stdout)
+    assert external["documents"] == 1 and external["unknown_character_rate"] == 1
+    assert external["bits_per_byte"] is None
+    probe = json.loads(cli("positions", out / "last", "--corpus", source, "--keep", 2).stdout)
+    assert (
+        probe["split"] == "validation"
+        and probe["groups"]["all"]["targets"] == metrics["validation"]["token_count"]
+    )
+    assert cli("evaluate", out / "last", "--corpus", new, check=False).returncode != 0

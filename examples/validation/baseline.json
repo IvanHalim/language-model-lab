@@ -1,0 +1,218 @@
+{
+  "revision": "d531797833c95e887ee93dde2cbe95e0a84cd4e2",
+  "tests_passed": 48,
+  "environment": {
+    "python": "3.12.16",
+    "torch": "2.6.0",
+    "platform": "macOS-13.4-arm64-arm-64bit",
+    "device": "cpu"
+  },
+  "notebooks": [
+    {
+      "notebook": "01_Text_and_Tokenization.ipynb",
+      "engine": "ipython",
+      "code_cells": 9,
+      "status": "passed",
+      "seconds": 5.61
+    },
+    {
+      "notebook": "02_Counts_to_Neural_Prediction.ipynb",
+      "engine": "ipython",
+      "code_cells": 9,
+      "status": "passed",
+      "seconds": 2.23
+    },
+    {
+      "notebook": "03_Build_a_Mini_GPT.ipynb",
+      "engine": "ipython",
+      "code_cells": 10,
+      "status": "passed",
+      "seconds": 6.98
+    },
+    {
+      "notebook": "04_Controlled_Experiments.ipynb",
+      "engine": "ipython",
+      "code_cells": 7,
+      "status": "passed",
+      "seconds": 4.18
+    }
+  ],
+  "corpus_sha256": "fb20bb6c201a6edb8288c0326ac1664693fc0e45e0123961517fa0d3bebacf61",
+  "split_sha256_of_ordered_text": "b855088d66534062da60129deb8dc849e2ff47cd0e0d1a21e3b551002704336b",
+  "documents": 360,
+  "configs": {
+    "config-short": {
+      "test": {
+        "nll": 1.9765561484128222,
+        "perplexity": 7.217842953851979,
+        "total_nll": 11904.797681890428,
+        "token_count": 6023,
+        "byte_count": 5987,
+        "unknown_count": 0,
+        "bits_per_byte": 2.868714310748246
+      },
+      "validation": {
+        "nll": 1.999562092677079,
+        "perplexity": 7.385821085525181,
+        "total_nll": 11909.391823984683,
+        "token_count": 5956,
+        "byte_count": 5920,
+        "unknown_count": 0,
+        "bits_per_byte": 2.9023007642679506
+      },
+      "elapsed_seconds": 3.6020242080012395,
+      "parameters": 61632
+    },
+    "config-tiny_mlp": {
+      "test": {
+        "nll": 0.3967368838744644,
+        "perplexity": 1.4869646342020804,
+        "total_nll": 2389.546251575899,
+        "token_count": 6023,
+        "byte_count": 5987,
+        "unknown_count": 0,
+        "bits_per_byte": 0.5758120138839755
+      },
+      "validation": {
+        "nll": 0.44544654250884924,
+        "perplexity": 1.561187176643947,
+        "total_nll": 2653.0796071827062,
+        "token_count": 5956,
+        "byte_count": 5920,
+        "unknown_count": 0,
+        "bits_per_byte": 0.6465514851969812
+      },
+      "elapsed_seconds": 0.6414131669989729,
+      "parameters": 72748
+    },
+    "config-tiny_gpt": {
+      "test": {
+        "nll": 0.6109116770000228,
+        "perplexity": 1.842110042832345,
+        "total_nll": 3679.521030571137,
+        "token_count": 6023,
+        "byte_count": 5987,
+        "unknown_count": 0,
+        "bits_per_byte": 0.8866588848591327
+      },
+      "validation": {
+        "nll": 0.683852024846598,
+        "perplexity": 1.981495821413729,
+        "total_nll": 4073.022659986338,
+        "token_count": 5956,
+        "byte_count": 5920,
+        "unknown_count": 0,
+        "bits_per_byte": 0.9925894582754501
+      },
+      "elapsed_seconds": 35.827999542001635,
+      "parameters": 62400
+    },
+    "config-tiny_bpe_gpt": {
+      "test": {
+        "nll": 0.5059335906899967,
+        "perplexity": 1.6585331890482933,
+        "total_nll": 2037.3945697086165,
+        "token_count": 4027,
+        "byte_count": 5987,
+        "unknown_count": 0,
+        "bits_per_byte": 0.49095357308380233
+      },
+      "validation": {
+        "nll": 0.5625902875273157,
+        "perplexity": 1.755213123659255,
+        "total_nll": 2255.9870529845357,
+        "token_count": 4010,
+        "byte_count": 5920,
+        "unknown_count": 0,
+        "bits_per_byte": 0.5497806306842056
+      },
+      "elapsed_seconds": 32.729343250000966,
+      "parameters": 86208
+    },
+    "baseline-reproduction/demo": {
+      "test": {
+        "nll": 0.2862629145644911,
+        "perplexity": 1.3314424648547567,
+        "total_nll": 1724.16153442193,
+        "token_count": 6023,
+        "byte_count": 5987,
+        "unknown_count": 0,
+        "bits_per_byte": 0.41547340828495477
+      },
+      "validation": {
+        "nll": 0.3500651568129868,
+        "perplexity": 1.419160013524464,
+        "total_nll": 2084.9880739781493,
+        "token_count": 5956,
+        "byte_count": 5920,
+        "unknown_count": 0,
+        "bits_per_byte": 0.508108438283937
+      },
+      "elapsed_seconds": 76.56464324999979,
+      "parameters": 62400
+    }
+  },
+  "comparison_aggregates": [
+    {
+      "condition": "mlp_char_c16",
+      "seeds": 2,
+      "nll_mean": 0.7176521651315588,
+      "nll_std": 0.003290292029679588,
+      "bits_per_byte_mean": 1.041649286595194,
+      "bits_per_byte_std": 0.004775754205071401,
+      "perplexity_mean": 2.049620945941337,
+      "perplexity_std": 0.006743839294141038
+    },
+    {
+      "condition": "gpt_char_c16",
+      "seeds": 2,
+      "nll_mean": 1.7416108485459505,
+      "nll_std": 0.03046266550193292,
+      "bits_per_byte_mean": 2.5278927397672843,
+      "bits_per_byte_std": 0.04421558984924038,
+      "perplexity_mean": 5.707852304503333,
+      "perplexity_std": 0.17384950834789126
+    },
+    {
+      "condition": "gpt_char_c32",
+      "seeds": 2,
+      "nll_mean": 1.9088351752467032,
+      "nll_std": 0.0025375881002129837,
+      "bits_per_byte_mean": 2.7706135299669055,
+      "bits_per_byte_std": 0.003683228397666462,
+      "perplexity_mean": 6.745238071839394,
+      "perplexity_std": 0.01711661749421595
+    },
+    {
+      "condition": "gpt_byte_c32",
+      "seeds": 2,
+      "nll_mean": 1.9428132445735344,
+      "nll_std": 0.01969339719571626,
+      "bits_per_byte_mean": 2.8199316166303623,
+      "bits_per_byte_std": 0.028584339511876573,
+      "perplexity_mean": 6.979031816484703,
+      "perplexity_std": 0.1374319623478693
+    },
+    {
+      "condition": "gpt_bpe_c32",
+      "seeds": 2,
+      "nll_mean": 2.19133373251431,
+      "nll_std": 0.03696450578539804,
+      "bits_per_byte_mean": 2.141439104461605,
+      "bits_per_byte_std": 0.036122858417884034,
+      "perplexity_mean": 8.95019470946826,
+      "perplexity_std": 0.3307642029099878
+    }
+  ],
+  "comparison_seeds": [
+    7,
+    19
+  ],
+  "bundled_check": {
+    "comparison_reproduced": true,
+    "comparison_exact_match": false,
+    "demo_exact_match": false
+  },
+  "bundled_demo_equal_tensor_count": 0,
+  "bundled_demo_total_tensors": 29
+}

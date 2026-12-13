@@ -7,7 +7,7 @@ from pathlib import Path
 import random
 
 
-def make_documents(count=360, seed=2026):
+def make_documents(count=360, seed=2026, include_templates=False):
     rng = random.Random(seed)
     names = ["Mira", "Rafi", "Lina", "Arun", "Nora", "Sari", "Tao", "Bima"]
     places = ["garden", "library", "harbor", "workshop", "station", "observatory", "market", "forest"]
@@ -41,6 +41,8 @@ def make_documents(count=360, seed=2026):
         text = rng.choice(variants)
         if text not in seen:
             documents.append({"id": f"note-{len(documents):04d}", "text": text})
+            if include_templates:
+                documents[-1]["template"] = f"template-{variants.index(text) + 1}"
             seen.add(text)
     return documents
 
@@ -52,8 +54,12 @@ def main():
         type=Path,
         default=Path(__file__).resolve().parents[1] / "src/language_model_lab/assets/field_notes.jsonl",
     )
+    parser.add_argument("--with-templates", action="store_true", help="Include the generating template ID")
     args = parser.parse_args()
-    content = "".join(json.dumps(d, ensure_ascii=False) + "\n" for d in make_documents())
+    content = "".join(
+        json.dumps(d, ensure_ascii=False) + "\n"
+        for d in make_documents(include_templates=args.with_templates)
+    )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(content, encoding="utf-8")
     print(json.dumps({"documents": 360, "file_sha256": hashlib.sha256(content.encode()).hexdigest()}))

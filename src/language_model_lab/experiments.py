@@ -61,6 +61,10 @@ def run_suite(output, steps=250, seeds=(7, 19)):
                     "parameters": result["parameters"],
                     "vocab_size": result["model_config"]["vocab_size"],
                     "elapsed_seconds": result["elapsed_seconds"],
+                    "predicted_targets": result["work"]["predicted_targets"],
+                    "target_bytes": result["work"]["target_bytes"],
+                    "unique_target_bytes": result["work"]["unique_target_bytes"],
+                    "mean_context_bytes": result["validation_mean_context_bytes"],
                     **result["validation"],
                 }
             )

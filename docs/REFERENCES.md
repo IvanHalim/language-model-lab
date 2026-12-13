@@ -1,8 +1,6 @@
 # References and acknowledgments
 
-The project's source, teaching corpus, and notebooks were written for this release.
-These primary references inform the educational design; no external repository is
-vendored and no third-party text corpus is redistributed.
+Field Notes is original synthetic teaching data. The separate natural-text case study uses public-domain English prose and the Standard Ebooks editorial edition. [Edition, contributors and license](https://github.com/standardebooks/lewis-carroll_alices-adventures-in-wonderland_john-tenniel/tree/22e95777836f210049106f953983af7fc13cf40a)
 
 - Vaswani et al., **Attention Is All You Need** (2017):
   https://arxiv.org/abs/1706.03762 — scaled dot-product and multi-head attention.

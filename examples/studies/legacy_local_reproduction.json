@@ -1,0 +1,61 @@
+{
+  "comparison": true,
+  "runs": {
+    "demo": {
+      "metrics": true,
+      "best_weights": true,
+      "last_weights": true
+    },
+    "comparison/mlp_char_c16_seed7": {
+      "metrics": true,
+      "best_weights": true,
+      "last_weights": true
+    },
+    "comparison/mlp_char_c16_seed19": {
+      "metrics": true,
+      "best_weights": true,
+      "last_weights": true
+    },
+    "comparison/gpt_char_c16_seed7": {
+      "metrics": true,
+      "best_weights": true,
+      "last_weights": true
+    },
+    "comparison/gpt_char_c16_seed19": {
+      "metrics": true,
+      "best_weights": true,
+      "last_weights": true
+    },
+    "comparison/gpt_char_c32_seed7": {
+      "metrics": true,
+      "best_weights": true,
+      "last_weights": true
+    },
+    "comparison/gpt_char_c32_seed19": {
+      "metrics": true,
+      "best_weights": true,
+      "last_weights": true
+    },
+    "comparison/gpt_byte_c32_seed7": {
+      "metrics": true,
+      "best_weights": true,
+      "last_weights": true
+    },
+    "comparison/gpt_byte_c32_seed19": {
+      "metrics": true,
+      "best_weights": true,
+      "last_weights": true
+    },
+    "comparison/gpt_bpe_c32_seed7": {
+      "metrics": true,
+      "best_weights": true,
+      "last_weights": true
+    },
+    "comparison/gpt_bpe_c32_seed19": {
+      "metrics": true,
+      "best_weights": true,
+      "last_weights": true
+    }
+  },
+  "passed": true
+}

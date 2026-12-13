@@ -33,10 +33,19 @@ class Playground:
         if not isinstance(prompt, str) or len(prompt) > 2000:
             raise ValueError("Prompt must be a string of at most 2,000 characters")
         ids = self.tokenizer.encode(prompt)
+        width = self.model.config.context_length
+        active = min(width, 1 + len(ids))
+        cropped = 1 + len(ids) - active  # count in [BOS] + prompt
         if route == "/api/tokenize":
             return {
                 "ids": ids,
                 "labels": [self.tokenizer.label(i) for i in ids],
+                "active_context": active,
+                "cropped": cropped,
+                "bos_visible": cropped == 0,
+                "context_limit": width,
+                "first_position": 0 if isinstance(self.model, MiniGPT) else width - active,
+                "position_kind": "learned positions" if isinstance(self.model, MiniGPT) else "MLP input slots",
                 "characters": len(prompt),
                 "bytes": len(prompt.encode()),
                 "tokens": len(ids),
@@ -51,6 +60,7 @@ class Playground:
             return {
                 "available": True,
                 "labels": [self.tokenizer.label(i) for i in context],
+                "positions": list(range(len(context))),
                 "weights": attention[-1][0].tolist(),
                 "layer": self.model.config.num_layers,
             }

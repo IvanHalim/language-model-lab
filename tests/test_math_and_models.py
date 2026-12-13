@@ -86,3 +86,11 @@ def test_full_evaluation_weighting_and_batch_invariance():
 def test_model_config_rejects_invalid_values(kwargs):
     with pytest.raises(ValueError):
         ModelConfig(**kwargs)
+
+
+def test_ngram_streaming_documents_keep_byte_and_character_denominators():
+    tok = CharacterTokenizer.fit(["éa"])
+    model = NGramLM(tok.vocab_size).fit([tok.encode("éa")])
+    result = model.evaluate(iter(["éa", "a"]), tok)
+    assert result == model.evaluate(["éa", "a"], tok)
+    assert result["byte_count"] == 4 and result["character_count"] == 3

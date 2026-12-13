@@ -40,6 +40,9 @@ class CharacterTokenizer(Tokenizer):
     def encode(self, text):
         return [self.lookup.get(c, UNK) for c in text]
 
+    def byte_lengths(self, text, ids):
+        return [len(c.encode("utf-8")) for c in text]
+
     def decode(self, ids):
         return "".join(self.characters[i - 4] if i >= 4 else "�" if i == UNK else "" for i in ids)
 
@@ -54,6 +57,9 @@ class ByteTokenizer(Tokenizer):
 
     def encode(self, text):
         return [b + 4 for b in text.encode("utf-8")]
+
+    def byte_lengths(self, text, ids):
+        return [1] * len(ids)
 
     def decode(self, ids):
         return bytes(i - 4 for i in ids if i >= 4).decode("utf-8", errors="replace")
@@ -116,6 +122,9 @@ class BPETokenizer(ByteTokenizer):
         for new_id, pair in enumerate(self.merges, 260):
             ids = merge_pair(ids, pair, new_id)
         return ids
+
+    def byte_lengths(self, text, ids):
+        return [len(self.pieces[i]) for i in ids]
 
     def decode(self, ids):
         return b"".join(self.pieces[i] for i in ids if i >= 4).decode("utf-8", errors="replace")

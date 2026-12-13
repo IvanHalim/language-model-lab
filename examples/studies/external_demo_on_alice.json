@@ -1,0 +1,19 @@
+{
+  "protocol": "external corpus, all documents, frozen checkpoint tokenizer, maximal local history",
+  "training_corpus_sha256": "b855088d66534062da60129deb8dc849e2ff47cd0e0d1a21e3b551002704336b",
+  "training_split_sha256": null,
+  "tokenizer_kind": "char",
+  "tokenizer_sha256": "32433643ac80fa8e410363ced4b6af2e69ea88b195fd513fd251b9070bd0895b",
+  "context_length": 32,
+  "evaluation_corpus_sha256": "71326654f5f0cb227050985ec94a310183c525330a29282b63ef1f7dda58b2c3",
+  "documents": 167,
+  "nll": 6.0625485718182395,
+  "perplexity": 429.46857480389133,
+  "total_nll": 210085.49565921744,
+  "token_count": 34653,
+  "byte_count": 35984,
+  "unknown_count": 1210,
+  "character_count": 34486,
+  "unknown_character_rate": 0.035086701850026096,
+  "bits_per_byte": null
+}
